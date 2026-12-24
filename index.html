@@ -97,9 +97,10 @@
 
       <div class="row no-print" style="margin-top:12px;">
         <button class="zap" onclick="enviarWhatsApp()">Enviar no WhatsApp</button>
+        <button class="sec" onclick="copiarResumo()">Copiar texto</button>
         <button class="sec" onclick="window.print()">Salvar / Imprimir PDF</button>
       </div>
-      
+      <textarea id="resumoPreview" rows="6" readonly style="margin-top:8px;" placeholder="O resumo do orçamento aparece aqui..."></textarea>
       <button class="sec no-print" style="margin-top:8px;" onclick="exportarJSON()">Exportar JSON (para importar no PC)</button>
     </section>
   </main>
