@@ -1,0 +1,238 @@
+HTML
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WB Eletricista — Orçamentos</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#111827" />
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background: #f3f4f6; color: #111827; }
+    header { background: #111827; color: #fff; padding: 14px 16px; }
+    main { max-width: 720px; margin: 0 auto; padding: 16px; display: grid; gap: 12px; }
+    .card { background: #fff; border-radius: 10px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    label { display: block; font-size: 13px; font-weight: 600; margin-top: 8px; }
+    input, select, textarea, button { width: 100%; box-sizing: border-box; padding: 10px; margin-top: 4px; border-radius: 8px; border: 1px solid #d1d5db; font-size: 15px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    button { background: #1d4ed8; color: #fff; border: none; font-weight: 600; cursor: pointer; }
+    button.sec { background: #374151; }
+    button.zap { background: #15803d; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+    th, td { border-bottom: 1px solid #e5e7eb; padding: 6px 4px; text-align: left; }
+    .total { font-size: 18px; font-weight: 700; margin-top: 10px; }
+    @media print { .no-print { display: none; } }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>WB Eletricista</strong><br />
+    <small>Rua Pedro Stucchi, 43, Capivari, SP • Seg–Sex 09:00–17:00</small>
+  </header>
+
+  <main>
+    <section class="card">
+      <h3>Dados do Cliente</h3>
+      <label>Nome do cliente</label>
+      <input id="cliente" placeholder="Ex.: João Silva" />
+
+      <div class="row">
+        <div>
+          <label>Cidade (região)</label>
+          <select id="cidade">
+            <option>Capivari</option>
+            <option>Campinas</option>
+            <option>Piracicaba</option>
+            <option>Sumaré</option>
+            <option>Monte Mor</option>
+            <option>Santa Bárbara d'Oeste</option>
+            <option>Rio das Pedras</option>
+            <option>Rafard</option>
+            <option>Mombuca</option>
+            <option>Elias Fausto</option>
+          </select>
+        </div>
+        <div>
+          <label>Validade (dias)</label>
+          <input id="validade" type="number" value="15" />
+        </div>
+      </div>
+
+      <label>Observações</label>
+      <textarea id="obs" rows="2" placeholder="Ex.: agendar visita no período da manhã"></textarea>
+    </section>
+
+    <section class="card no-print">
+      <h3>Adicionar Item</h3>
+      <label>Catálogo de serviços / materiais</label>
+      <select id="catalogo"></select>
+
+      <label>Descrição (ajuste livre se precisar)</label>
+      <input id="descricao" placeholder="Ex.: Instalação de ventilador de teto" />
+
+      <div class="row">
+        <div>
+          <label>Quantidade</label>
+          <input id="qtd" type="number" min="1" value="1" />
+        </div>
+        <div>
+          <label>Valor unitário (R$)</label>
+          <input id="valor" type="number" step="0.01" min="0" value="0" />
+        </div>
+      </div>
+
+      <button onclick="adicionarItem()">+ Adicionar ao orçamento</button>
+    </section>
+
+    <section class="card">
+      <h3>Itens do Orçamento</h3>
+      <table>
+        <thead>
+          <tr><th>Item</th><th>Qtd</th><th>Subtotal</th><th class="no-print"></th></tr>
+        </thead>
+        <tbody id="itensBody"></tbody>
+      </table>
+      <div class="total" id="totalTxt">Total: R$ 0,00</div>
+
+      <div class="row no-print" style="margin-top:12px;">
+        <button class="zap" onclick="enviarWhatsApp()">Enviar no WhatsApp</button>
+        <button class="sec" onclick="window.print()">Salvar / Imprimir PDF</button>
+      </div>
+      <button class="sec no-print" style="margin-top:8px;" onclick="exportarJSON()">Exportar JSON (para importar no PC)</button>
+    </section>
+  </main>
+
+  <script>
+    const CATALOGO = [
+      "Instalação de iluminação externa",
+      "Instalação de luminárias",
+      "Instalação de tomadas e interruptores",
+      "Realocação de tomadas e interruptores",
+      "Reparo de tomadas e interruptores",
+      "A/C residencial (instalação / manutenção / limpeza)",
+      "Instalação de aterramento",
+      "Instalação de fiação elétrica",
+      "Instalação de sistema de segurança (câmeras)",
+      "Instalação de ventiladores",
+      "Instalação geral de alarmes",
+      "Manutenção elétrica",
+      "Reparo de fiação elétrica",
+      "Reparo de luminária",
+      "Troca de resistência de aquecedor elétrico"
+    ];
+
+    let itens = JSON.parse(localStorage.getItem("wb_itens") || "[]");
+
+    const sel = document.getElementById("catalogo");
+    CATALOGO.forEach(nome => {
+      const opt = document.createElement("option");
+      opt.value = nome;
+      opt.textContent = nome;
+      sel.appendChild(opt);
+    });
+    sel.addEventListener("change", () => {
+      document.getElementById("descricao").value = sel.value;
+    });
+    document.getElementById("descricao").value = CATALOGO[0];
+
+    function fmt(v) {
+      return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function render() {
+      const tbody = document.getElementById("itensBody");
+      tbody.innerHTML = "";
+      let total = 0;
+      itens.forEach((it, i) => {
+        const sub = it.qtd * it.valor;
+        total += sub;
+        tbody.innerHTML += `<tr>
+          <td>${it.descricao}</td>
+          <td>${it.qtd}</td>
+          <td>${fmt(sub)}</td>
+          <td class="no-print"><button class="sec" style="padding:4px 8px;" onclick="removerItem(${i})">X</button></td>
+        </tr>`;
+      });
+      document.getElementById("totalTxt").textContent = "Total: " + fmt(total);
+      localStorage.setItem("wb_itens", JSON.stringify(itens));
+    }
+
+    function adicionarItem() {
+      const descricao = document.getElementById("descricao").value.trim();
+      const qtd = Number(document.getElementById("qtd").value) || 1;
+      const valor = Number(document.getElementById("valor").value) || 0;
+      if (!descricao) return;
+      itens.push({ descricao, qtd, valor });
+      render();
+    }
+
+    function removerItem(i) {
+      itens.splice(i, 1);
+      render();
+    }
+
+    function montarTexto() {
+      const cliente = document.getElementById("cliente").value || "Cliente";
+      const cidade = document.getElementById("cidade").value;
+      const validade = document.getElementById("validade").value || 15;
+      const obs = document.getElementById("obs").value.trim();
+      let total = 0;
+
+      const linhas = itens.map(it => {
+        const sub = it.qtd * it.valor;
+        total += sub;
+        return `- ${it.qtd}x ${it.descricao}: ${fmt(sub)}`;
+      });
+
+      return [
+        `*WB Eletricista — Orçamento*`,
+        `Cliente: ${cliente} (${cidade})`,
+        `Validade: ${validade} dias`,
+        ``,
+        ...linhas,
+        ``,
+        `*Total: ${fmt(total)}*`,
+        obs ? `Obs.: ${obs}` : ``,
+        `Atendimento: Seg–Sex, 09:00–17:00`,
+        `Instagram: https://instagram.com/wbeletric`
+      ].filter(Boolean).join("\n");
+    }
+
+    function enviarWhatsApp() {
+      const texto = encodeURIComponent(montarTexto());
+      window.open(`https://wa.me/5519996188839?text=${texto}`, "_blank");
+    }
+
+    function exportarJSON() {
+      const payload = {
+        empresa: "WB Eletricista",
+        cliente: document.getElementById("cliente").value,
+        cidade: document.getElementById("cidade").value,
+        validade: Number(document.getElementById("validade").value) || 15,
+        obs: document.getElementById("obs").value,
+        itens
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `orcamento-wb-${Date.now()}.json`;
+      a.click();
+    }
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+    render();
+  </script>
+</body>
+</html>
+```[cite: 1]
+
+---
+
+## 5. Como testar e instalar no Android
+
+1. **Hospede rapidamente (HTTPS é exigido pelo PWA para instalar):** suba a pasta `wb-pwa/` no GitHub Pages, Netlify ou Vercel (plano gratuito).
+2. **No celular Android:** abra o link no **Chrome** → menu (`⋮`) → **Adicionar à tela inicial** (ou **Instalar aplicativo**).
+3. **Uso diário:** monte o orçamento, clique em **Enviar no WhatsApp** para mandar o resumo (ou **Salvar / Imprimir PDF** para gerar PDF pelo sistema do celular) e use **Exportar JSON** quando quiser levar o rascunho para consolidar no seu PC Ubuntu[cite: 1].
