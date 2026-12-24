@@ -12,43 +12,6 @@ self.addEventListener("fetch", (e) => {
     caches.match(e.request).then((res) => res || fetch(e.request))
   );
 });
-
-function copiarResumo() {
-  const texto = mostrarResumo();
-  const campo = document.getElementById("resumoPreview");
-
-  const copiarComExecCommand = () => {
-    campo.readOnly = false;
-    campo.focus();
-    campo.select();
-    campo.setSelectionRange(0, campo.value.length);
-    let ok = false;
-    try {
-      ok = document.execCommand("copy");
-    } catch {
-      ok = false;
-    }
-    campo.readOnly = true;
-    return ok;
-  };
-
-  if (navigator.clipboard && window.isSecureContext) {
-    navigator.clipboard.writeText(texto).then(
-      () => alert("Resumo copiado."),
-      () => {
-        if (copiarComExecCommand()) {
-          alert("Resumo copiado.");
-        } else {
-          alert("O Android bloqueou a cópia automática. Toque no texto abaixo e escolha Copiar.");
-        }
-      }
-    );
-    return;
-  }
-
-  if (copiarComExecCommand()) {
-    alert("Resumo copiado.");
-  } else {
     alert("O Android bloqueou a cópia automática. Toque no texto abaixo e escolha Copiar.");
   }
 }
