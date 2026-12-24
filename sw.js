@@ -13,31 +13,42 @@ self.addEventListener("fetch", (e) => {
   );
 });
 
-function mostrarResumo() {
-  const texto = montarTexto();
-  document.getElementById("resumoPreview").value = texto;
-  return texto;
-}
-
-async function copiarResumo() {
+function copiarResumo() {
   const texto = mostrarResumo();
-  try {
-    await navigator.clipboard.writeText(texto);
-    alert("Resumo copiado. Dá para colar no WhatsApp quando tiver sinal.");
-  } catch {
-    const campo = document.getElementById("resumoPreview");
+  const campo = document.getElementById("resumoPreview");
+
+  const copiarComExecCommand = () => {
+    campo.readOnly = false;
     campo.focus();
     campo.select();
-    alert("Selecione e copie o texto exibido abaixo.");
-  }
-}
+    campo.setSelectionRange(0, campo.value.length);
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch {
+      ok = false;
+    }
+    campo.readOnly = true;
+    return ok;
+  };
 
-function enviarWhatsApp() {
-  const texto = mostrarResumo();
-  if (!navigator.onLine) {
-    alert("Sem internet no momento. O texto foi montado abaixo para você copiar.");
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(texto).then(
+      () => alert("Resumo copiado."),
+      () => {
+        if (copiarComExecCommand()) {
+          alert("Resumo copiado.");
+        } else {
+          alert("O Android bloqueou a cópia automática. Toque no texto abaixo e escolha Copiar.");
+        }
+      }
+    );
     return;
   }
-  const url = `https://wa.me/5519996188839?text=${encodeURIComponent(texto)}`;
-  window.location.href = url;
+
+  if (copiarComExecCommand()) {
+    alert("Resumo copiado.");
+  } else {
+    alert("O Android bloqueou a cópia automática. Toque no texto abaixo e escolha Copiar.");
+  }
 }
