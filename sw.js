@@ -1,6 +1,6 @@
 JavaScript
 
-const CACHE = "wb-eletricista-v1";
+const CACHE = "wb-eletricista-v2";
 const FILES = ["./", "./index.html", "./manifest.json", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
