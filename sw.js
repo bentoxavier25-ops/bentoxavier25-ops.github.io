@@ -18,54 +18,29 @@ self.addEventListener("fetch", (e) => {
 
 function mostrarResumo() {
   const texto = montarTexto();
-  const campo = document.getElementById("resumoPreview");
-  if (campo) {
-    campo.value = texto;
-  }
+  document.getElementById("resumoPreview").value = texto;
   return texto;
 }
 
-function copiarResumo() {
-  const campo = document.getElementById("resumoPreview");
+async function copiarResumo() {
   const texto = mostrarResumo();
-
-  if (!campo) {
-    alert("Campo de resumo não encontrado no HTML.");
-    return;
-  }
-
-  const copiarComExecCommand = () => {
-    campo.readOnly = false;
+  try {
+    await navigator.clipboard.writeText(texto);
+    alert("Resumo copiado. Dá para colar no WhatsApp quando tiver sinal.");
+  } catch {
+    const campo = document.getElementById("resumoPreview");
     campo.focus();
     campo.select();
-    campo.setSelectionRange(0, campo.value.length);
-    let ok = false;
-    try {
-      ok = document.execCommand("copy");
-    } catch {
-      ok = false;
-    }
-    campo.readOnly = true;
-    return ok;
-  };
+    alert("Selecione e copie o texto exibido abaixo.");
+  }
+}
 
-  if (navigator.clipboard && window.isSecureContext) {
-    navigator.clipboard.writeText(texto).then(
-      () => alert("Resumo copiado."),
-      () => {
-        if (copiarComExecCommand()) {
-          alert("Resumo copiado.");
-        } else {
-          alert("Toque no texto abaixo e escolha Copiar.");
-        }
-      }
-    );
+function enviarWhatsApp() {
+  const texto = mostrarResumo();
+  if (!navigator.onLine) {
+    alert("Sem internet no momento. O texto foi montado abaixo para você copiar.");
     return;
   }
-
-  if (copiarComExecCommand()) {
-    alert("Resumo copiado.");
-  } else {
-    alert("Toque no texto abaixo e escolha Copiar.");
-  }
+  const url = `https://wa.me/5519996188839?text=${encodeURIComponent(texto)}`;
+  window.location.href = url;
 }
